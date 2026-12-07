@@ -1,8 +1,30 @@
 npm notice run frontend@0.0.0 dev
 npm notice run vite
 
-  [32m[1mVITE[22m v8.3.1[39m  [2mready in [0m[1m2413[22m[2m[0m ms[22m
+  [32m[1mVITE[22m v8.3.1[39m  [2mready in [0m[1m4740[22m[2m[0m ms[22m
 
   [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
   [32m➜[39m  [1mNetwork[22m: [36mhttp://192.168.0.159:[1m5173[22m/[39m  [2mWi-Fi[22m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://192.168.137.1:[1m5173[22m/[39m  [2mLocal Area Connecti…[22m
 [2m[32m  ➜[39m[22m[2m  press [22m[1mh + enter[22m[2m to show help[22m
+[2m2:49:37 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/SuthraSignIn.jsx, /src/suthra-punjab-portal/LoaderRickshawBeatReport.jsx, /src/suthra-punjab-portal/SuthraPunjabPortal.jsx, /src/index.css[22m
+[2m2:49:38 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/DistanceReportTab.jsx, /src/components/VehicleDataTab.jsx, /src/components/SummaryTab.jsx, /src/components/Login.jsx, /src/components/VehicleStatusTab.jsx, /src/components/CodeDiscrepancyTab.jsx, /src/components/MileageUpdateTab.jsx, /src/components/AssignedVehiclesTab.jsx, /src/components/TripHistoryTab.jsx, /src/NotificationContext.jsx, /src/suthra-punjab-portal/SuthraSignIn.jsx, /src/suthra-punjab-portal/LoaderRickshawBeatReport.jsx and 2 more[22m
+[2m2:49:39 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/SuthraSignIn.jsx, /src/index.css[22m
+[2m2:49:39 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/NotificationContext.jsx[22m Could not Fast Refresh ("useNotifications" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m2:49:39 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/MileageUpdateTab.jsx, /src/components/NotificationBell.jsx, /src/App.jsx[22m
+[2m2:49:53 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/SuthraSignIn.jsx, /src/index.css[22m
+[2m2:49:55 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/SuthraSignIn.jsx, /src/index.css[22m
+[2m2:49:56 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/SuthraSignIn.jsx, /src/index.css[22m
+[2m2:50:08 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/SuthraPunjabPortal.jsx, /src/index.css[22m
+[2m2:50:16 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/LoaderRickshawBeatReport.jsx, /src/index.css[22m
+[2m2:50:17 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/LoaderRickshawBeatReport.jsx, /src/index.css[22m
+[2m2:50:19 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/LoaderRickshawBeatReport.jsx, /src/index.css[22m
+[2m2:50:53 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/suthra-punjab-portal/useSuthraAutoLogin.js[22m
+[2m2:54:14 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/SuthraSignIn.jsx, /src/suthra-punjab-portal/LoaderRickshawBeatReport.jsx, /src/index.css[22m
+[2m2:54:19 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/suthra-punjab-portal/useSuthraAutoLogin.js[22m
+[2m2:54:47 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/SuthraPunjabPortal.jsx, /src/index.css[22m
+[2m3:01:21 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/SuthraPunjabPortal.jsx, /src/index.css[22m
+[2m3:01:27 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/SuthraPunjabPortal.jsx, /src/index.css[22m
+[2m3:01:30 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/SuthraSignIn.jsx, /src/index.css[22m
+[2m3:01:30 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/SuthraPortalAuth.jsx, /src/index.css[22m
+[2m3:01:52 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/suthra-punjab-portal/SuthraPunjabPortal.jsx, /src/index.css[22m

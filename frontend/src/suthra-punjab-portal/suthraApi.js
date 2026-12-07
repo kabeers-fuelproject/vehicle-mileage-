@@ -27,6 +27,24 @@ export function suthraLogin(body) {
   return api('/suthra/login', { body })
 }
 
+export function autoSuthraLogin() {
+  return api('/suthra/auto-login', { body: {} })
+}
+
+export function extractSuthraToken(payload) {
+  const data = payload?.data
+  if (data && typeof data === 'object') {
+    return data.token || data.access_token || ''
+  }
+  return payload?.token || ''
+}
+
+export function extractSuthraUser(payload) {
+  const data = payload?.data
+  if (data && typeof data === 'object' && data.user) return data.user
+  return payload?.user ?? null
+}
+
 export function getSuthraContractorMetaData(token) {
   return api('/suthra/solid-waste/contractor-meta-data', {
     method: 'GET',

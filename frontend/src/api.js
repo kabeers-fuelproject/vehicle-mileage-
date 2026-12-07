@@ -24,7 +24,10 @@ export async function api(path, { method = 'POST', body, token, headers: extraHe
       data?.messages?.filter(Boolean).join(', ') ||
       data?.title ||
       `Request failed (${res.status})`
-    throw new Error(message)
+    const error = new Error(message)
+    error.status = res.status
+    error.data = data
+    throw error
   }
 
   return data

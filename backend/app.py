@@ -7,6 +7,25 @@ import hashlib
 import upstream
 from suthra import suthra_bp
 
+
+def _load_env_file(path):
+    """Load simple KEY=VALUE lines without adding a dotenv dependency."""
+    try:
+        with open(path, encoding='utf-8') as handle:
+            for raw in handle:
+                line = raw.strip()
+                if not line or line.startswith('#') or '=' not in line:
+                    continue
+                key, value = line.split('=', 1)
+                key = key.strip()
+                if key and key not in os.environ:
+                    os.environ[key] = value.strip().strip('"').strip("'")
+    except OSError:
+        pass
+
+
+_load_env_file(os.path.join(os.path.dirname(__file__), '.env'))
+
 app = Flask(__name__)
 app.register_blueprint(suthra_bp)
 

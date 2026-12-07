@@ -99,7 +99,7 @@ function exportToExcel(rows, fileName) {
   URL.revokeObjectURL(link.href)
 }
 
-export default function LoaderRickshawBeatReport({ token }) {
+export default function LoaderRickshawBeatReport({ token, onAuthError }) {
   const [metadata, setMetadata] = useState(null)
   const [metaError, setMetaError] = useState('')
   const [metaLoading, setMetaLoading] = useState(true)
@@ -154,7 +154,12 @@ export default function LoaderRickshawBeatReport({ token }) {
         setOfficeId(defaultOffice ? String(defaultOffice.id) : '')
       })
       .catch((err) => {
-        if (!cancelled) setMetaError(err.message)
+        if (cancelled) return
+        if (err?.status === 401 || err?.status === 403) {
+          onAuthError?.()
+          return
+        }
+        setMetaError(err.message)
       })
       .finally(() => {
         if (!cancelled) setMetaLoading(false)
@@ -162,7 +167,7 @@ export default function LoaderRickshawBeatReport({ token }) {
     return () => {
       cancelled = true
     }
-  }, [token])
+  }, [token, onAuthError])
 
   const districts = useMemo(
     () =>
@@ -216,13 +221,17 @@ export default function LoaderRickshawBeatReport({ token }) {
       setRows(payload.rows ?? [])
       setSummary(payload.summary ?? null)
     } catch (err) {
+      if (err?.status === 401 || err?.status === 403) {
+        onAuthError?.()
+        return
+      }
       setSearchError(err.message)
       setRows(null)
       setSummary(null)
     } finally {
       setSearching(false)
     }
-  }, [canSearch, date, selectedTehsil, token])
+  }, [canSearch, date, onAuthError, selectedTehsil, token])
 
   useEffect(() => {
     if (canSearch && !searching && rows === null && !metaLoading) {

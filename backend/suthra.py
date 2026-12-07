@@ -3,6 +3,8 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
+import os
 import time
 import uuid
 from urllib.parse import parse_qsl, quote, urlparse
@@ -10,6 +12,8 @@ from urllib.parse import parse_qsl, quote, urlparse
 import requests
 
 import upstream
+
+logger = logging.getLogger(__name__)
 
 suthra_bp = Blueprint('suthra', __name__, url_prefix='/api/suthra')
 
@@ -142,12 +146,7 @@ def _require_token():
     return token, None
 
 
-@suthra_bp.route('/login', methods=['POST'])
-def login():
-    payload = request.get_json(silent=True)
-    if not payload or not payload.get('cnic') or not payload.get('password'):
-        return jsonify({'error': 'CNIC and password are required'}), 400
-
+def _perform_login(payload):
     headers = {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -164,11 +163,66 @@ def login():
     except ValueError:
         data = None
 
-    if resp.status_code != 200 or not isinstance(data, dict) or not data.get('success'):
-        message = (data or {}).get('message') or 'Invalid CNIC or password'
-        return jsonify({'error': message}), resp.status_code if resp.status_code else 502
+    login_ok = (
+        resp.status_code == 200
+        and isinstance(data, dict)
+        and bool(data.get('success'))
+    )
 
-    return jsonify(data), resp.status_code
+    if not login_ok:
+        message = data.get('message') if isinstance(data, dict) else None
+        if not message:
+            if resp.status_code >= 500:
+                message = (
+                    'Suthra Punjab portal is unavailable right now. '
+                    'Please try again shortly.'
+                )
+            elif resp.status_code in (401, 403):
+                message = 'Invalid CNIC or password. Please check your credentials.'
+            else:
+                message = 'Suthra sign-in failed. Please try again.'
+
+        # 401 for rejected credentials, 502 for an unusable upstream response.
+        status = resp.status_code if resp.status_code >= 500 else 401
+        logger.warning(
+            'suthra login failed: status=%s message=%s',
+            resp.status_code,
+            message,
+        )
+        return jsonify({'error': message}), status
+
+    normalized = dict(data)
+    normalized['data'] = _decode_data(normalized.get('data'))
+    return jsonify(normalized), resp.status_code
+
+
+@suthra_bp.route('/login', methods=['POST'])
+def login():
+    payload = request.get_json(silent=True)
+    if not payload or not payload.get('cnic') or not payload.get('password'):
+        return jsonify({'error': 'CNIC and password are required'}), 400
+    return _perform_login(payload)
+
+
+@suthra_bp.route('/auto-login', methods=['POST'])
+def auto_login():
+    cnic = (os.environ.get('SUTHRA_CNIC') or '').strip()
+    password = os.environ.get('SUTHRA_PASSWORD') or ''
+    account_type = (os.environ.get('SUTHRA_ACCOUNT_TYPE') or 'employee').strip()
+
+    if not cnic or not password:
+        return jsonify({
+            'error': (
+                'Automatic Suthra sign-in is not configured on the server. '
+                'Set SUTHRA_CNIC and SUTHRA_PASSWORD in the backend environment.'
+            ),
+        }), 503
+
+    return _perform_login({
+        'cnic': cnic,
+        'password': password,
+        'account_type': account_type or 'employee',
+    })
 
 
 @suthra_bp.route('/solid-waste/contractor-meta-data', methods=['GET'])

@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react'
-import { suthraLogin } from './suthraApi'
-
-const SUTHRA_CNIC = '6110120068569'
-const SUTHRA_PASSWORD = '123Spa321@'
-const SUTHRA_ACCOUNT_TYPE = 'employee'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  autoSuthraLogin,
+  extractSuthraToken,
+  extractSuthraUser,
+} from './suthraApi'
 
 function readSession() {
   const token = localStorage.getItem('suthra_token')
@@ -15,33 +15,55 @@ function readSession() {
   }
 }
 
+function clearSession() {
+  localStorage.removeItem('suthra_token')
+  localStorage.removeItem('suthra_user')
+}
+
+function isTransient(err) {
+  // Network failures and gateway/timeout/rate-limit responses are worth retrying.
+  return (
+    !err?.status ||
+    err.status === 429 ||
+    err.status === 502 ||
+    err.status === 503 ||
+    err.status === 504
+  )
+}
+
 export function useSuthraAutoLogin() {
   const [session, setSession] = useState(readSession)
   const [autoError, setAutoError] = useState('')
-  const [autoSigning, setAutoSigning] = useState(false)
+  const [autoSigning, setAutoSigning] = useState(() => !readSession())
+  const [attempt, setAttempt] = useState(0)
+
+  const retry = useCallback(() => {
+    setAutoError('')
+    setAutoSigning(true)
+    setAttempt((value) => value + 1)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
+    let timer = null
+    let tries = 0
+    const maxTries = 3
 
-    const existing = readSession()
-    if (existing) {
-      setSession(existing)
+    if (readSession()) {
+      setAutoSigning(false)
       return
     }
 
-    let attempts = 0
-    const maxAttempts = 3
     const tryLogin = async () => {
+      if (cancelled) return
       setAutoSigning(true)
       try {
-        const data = await suthraLogin({
-          cnic: SUTHRA_CNIC,
-          password: SUTHRA_PASSWORD,
-          account_type: SUTHRA_ACCOUNT_TYPE,
-        })
-        const token = data?.data?.token
-        if (!token) throw new Error('No token received from the Suthra Punjab portal')
-        const user = data?.data?.user ?? null
+        const data = await autoSuthraLogin()
+        const token = extractSuthraToken(data)
+        if (!token) {
+          throw new Error('The portal did not return a session token.')
+        }
+        const user = extractSuthraUser(data)
         localStorage.setItem('suthra_token', token)
         localStorage.setItem('suthra_user', JSON.stringify(user))
         if (!cancelled) {
@@ -50,11 +72,13 @@ export function useSuthraAutoLogin() {
         }
       } catch (err) {
         if (cancelled) return
-        attempts += 1
-        if (attempts < maxAttempts) {
-          setTimeout(tryLogin, 2000)
+        tries += 1
+        if (isTransient(err) && tries < maxTries) {
+          timer = setTimeout(tryLogin, 2000)
         } else {
-          setAutoError(err.message)
+          clearSession()
+          setSession(null)
+          setAutoError(err.message || 'Automatic Suthra sign-in failed.')
         }
       } finally {
         if (!cancelled) setAutoSigning(false)
@@ -62,10 +86,14 @@ export function useSuthraAutoLogin() {
     }
 
     tryLogin()
+
     return () => {
       cancelled = true
+      if (timer) clearTimeout(timer)
     }
-  }, [])
+  }, [attempt])
 
-  return { session, setSession, autoError, autoSigning }
+  return { session, setSession, autoError, autoSigning, retry }
 }
+
+export { clearSession, readSession }
