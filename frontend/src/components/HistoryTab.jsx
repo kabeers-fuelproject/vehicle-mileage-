@@ -101,7 +101,7 @@ export default function HistoryTab() {
     loadHistory()
   }, [filter])
 
-  const activityTypes = ['all', 'login', 'logout', 'distance_report_pdf', 'mileage_update_pdf', 'summary_pdf']
+  const activityTypes = ['all', 'login', 'logout', 'distance_report_pdf', 'mileage_update_pdf', 'mileage_update_excel', 'summary_pdf']
 
   const stats = {
     total: history.length,

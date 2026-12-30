@@ -95,9 +95,6 @@ const PDF_WIDTH_SAMPLE = { sr: '999' }
 
 const PDF_MUTED = [156, 163, 175]
 
-const primaryBtnClass =
-  'btn-shine relative overflow-hidden rounded-full bg-gradient-to-r from-green-700 to-green-600 px-5 py-2 text-sm font-semibold text-white shadow-md shadow-green-700/25 transition-all duration-200 hover:from-green-600 hover:to-green-500 hover:shadow-lg hover:shadow-green-700/40 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none'
-
 const outlineBtnClass =
   'rounded-full border border-green-300 bg-white px-5 py-2 text-sm font-semibold text-green-700 transition-all duration-200 hover:border-green-600 hover:bg-green-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white'
 const PDF_OK_TEXT = [120, 53, 15]
@@ -373,6 +370,7 @@ export default function MileageUpdateTab({ token }) {
   })
   const [codeSort, setCodeSort] = useState('asc')
   const [selectedVehicleCodes, setSelectedVehicleCodes] = useState([])
+  const [search, setSearch] = useState('')
   const [codeFilterDropdownOpen, setCodeFilterDropdownOpen] = useState(false)
   const [codeFilterDropdownPos, setCodeFilterDropdownPos] = useState({
     top: 0,
@@ -468,6 +466,142 @@ export default function MileageUpdateTab({ token }) {
     }
   }
 
+  async function downloadExcel() {
+    if (exporting || sortedVehicles.length === 0) return
+    setExporting('excel')
+    setExportMessage('')
+    try {
+      const ExcelJS = await import('exceljs')
+      const Workbook = ExcelJS.Workbook ?? ExcelJS.default?.Workbook
+      const workbook = new Workbook()
+      const sheet = workbook.addWorksheet('Mileage Update')
+
+      const widths = [6, 15, 18, 20, 18, 18, 12, 14, 10, 22]
+      const contentWidths = [...widths]
+      const border = {
+        top: { style: 'thin', color: { argb: 'FF000000' } },
+        left: { style: 'thin', color: { argb: 'FF000000' } },
+        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+        right: { style: 'thin', color: { argb: 'FF000000' } },
+      }
+      const alignOfColumn = (align) =>
+        align === 'text-right'
+          ? 'right'
+          : align === 'text-center'
+            ? 'center'
+            : 'left'
+      const styleCell = (cell, align, { bold = false, color, bg } = {}) => {
+        cell.font = {
+          name: 'Calibri',
+          size: 10,
+          bold,
+          color: { argb: color ?? 'FF000000' },
+        }
+        cell.alignment = {
+          horizontal: align,
+          vertical: 'middle',
+          wrapText: true,
+        }
+        cell.border = border
+        if (bg) {
+          cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: bg },
+          }
+        }
+      }
+
+      sheet.columns = COLUMNS.map((col, index) => ({ width: widths[index] }))
+      const headers = COLUMNS.map((col) => PDF_LABELS[col.key] ?? col.label)
+      headers.forEach((label, index) => {
+        contentWidths[index] = Math.max(
+          contentWidths[index],
+          String(label).length + 2,
+        )
+      })
+      const headerRow = sheet.addRow(headers)
+      headerRow.height = 22
+      headerRow.eachCell((cell) => {
+        styleCell(cell, 'center', { bold: true, color: 'FFFFFFFF', bg: 'FF15803D' })
+      })
+
+      sortedVehicles.forEach((vehicle, index) => {
+        const code = codeOf(vehicle)
+        const status = displayValue(code, 'status', reportMap)
+        const bg = index % 2 === 1 ? 'FFF0FDF4' : 'FFFFFFFF'
+        const values = COLUMNS.map((col) => {
+          if (col.key === 'sr') {
+            return { text: index + 1, color: 'FF000000', align: 'center' }
+          }
+          if (col.key === 'status') {
+            if (status === 'Ok') {
+              return { text: 'Ok', color: 'FF78350F', align: 'center' }
+            }
+            if (status === 'Low') {
+              return { text: 'Low', color: 'FFEA580C', align: 'center' }
+            }
+            return { text: '—', color: 'FF9CA3AF', align: 'center' }
+          }
+          if (col.key === 'lastUpdated') {
+            const value = displayValue(code, 'lastUpdated', reportMap)
+            return value
+              ? { text: pdfStamp(value), color: 'FF000000' }
+              : { text: '—', color: 'FF9CA3AF' }
+          }
+          const value =
+            col.key === 'vehicleCode'
+              ? code
+              : displayValue(code, col.key, reportMap)
+          if (!value) return { text: '—', color: 'FF9CA3AF' }
+          return {
+            text: value,
+            color: 'FF000000',
+            bold: col.key === 'vehicleCode',
+          }
+        })
+        const row = sheet.addRow(values.map((value) => value.text))
+        values.forEach((value, valueIndex) => {
+          contentWidths[valueIndex] = Math.max(
+            contentWidths[valueIndex],
+            String(value.text).length + 2,
+          )
+        })
+        row.eachCell((cell, colNumber) => {
+          const col = COLUMNS[colNumber - 1]
+          const value = values[colNumber - 1]
+          styleCell(
+            cell,
+            value.align ?? alignOfColumn(col.align),
+            { bold: value.bold, color: value.color, bg },
+          )
+        })
+      })
+      contentWidths.forEach((width, index) => {
+        sheet.getColumn(index + 1).width = Math.min(width, 60)
+      })
+
+      const buffer = await workbook.xlsx.writeBuffer()
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `mileage-update-${formatDate(new Date())}.xlsx`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+      logActivity('mileage_update_excel', `Downloaded Mileage Update Excel for ${formatDate(new Date())} (${sortedVehicles.length} vehicles)`)
+      setExportMessage('Excel downloaded')
+    } catch (err) {
+      setExportMessage(err?.message || 'Could not download Excel')
+    } finally {
+      setExporting('')
+    }
+  }
+
   function statusOf(vehicle) {
     return displayValue(codeOf(vehicle), 'status', reportMap)
   }
@@ -490,11 +624,32 @@ export default function MileageUpdateTab({ token }) {
         selectedVehicleCodes.includes(codeOf(vehicle)),
       )
     : supervisorFilteredVehicles
+  const searchQuery = search.trim().toLowerCase()
+  const searchFilteredVehicles = searchQuery
+    ? vehicleFilteredVehicles.filter((vehicle) => {
+        const code = codeOf(vehicle)
+        return [
+          code,
+          displayValue(code, 'vehType', reportMap),
+          displayValue(code, 'driverName', reportMap),
+          displayValue(code, 'usedFor', reportMap),
+          displayValue(code, 'supervisor', reportMap),
+          displayValue(code, 'mileage', reportMap),
+          displayValue(code, 'workingHours', reportMap),
+          displayValue(code, 'status', reportMap),
+          displayValue(code, 'lastUpdated', reportMap),
+        ].some((field) =>
+          String(field ?? '')
+            .toLowerCase()
+            .includes(searchQuery),
+        )
+      })
+    : vehicleFilteredVehicles
   const showAllStatuses =
     statusFilters.length === 0 || statusFilters.includes('all')
   const visibleVehicles = showAllStatuses
-    ? vehicleFilteredVehicles
-    : vehicleFilteredVehicles.filter((vehicle) => {
+    ? searchFilteredVehicles
+    : searchFilteredVehicles.filter((vehicle) => {
         const status = statusOf(vehicle)
         return statusFilters.some(
           (key) =>
@@ -799,7 +954,7 @@ export default function MileageUpdateTab({ token }) {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-1 flex-wrap items-center justify-end gap-3">
           {selectedSupervisors.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs font-semibold tracking-wide text-green-700 uppercase">
@@ -992,9 +1147,75 @@ export default function MileageUpdateTab({ token }) {
             type="button"
             onClick={downloadPdf}
             disabled={Boolean(exporting) || visibleVehicles.length === 0}
-            className={primaryBtnClass}
+            title={exporting === 'pdf' ? 'Preparing PDF…' : 'Download PDF'}
+            aria-label={exporting === 'pdf' ? 'Preparing PDF' : 'Download PDF'}
+            className="btn-shine relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-green-700 to-green-600 text-white shadow-md shadow-green-700/25 transition-all duration-200 hover:from-green-600 hover:to-green-500 hover:shadow-lg hover:shadow-green-700/40 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
           >
-            {exporting === 'pdf' ? 'Preparing…' : 'Download PDF'}
+            {exporting === 'pdf' ? (
+              <svg
+                viewBox="0 0 24 24"
+                className="anim-spin h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M21 12a9 9 0 1 1-6.2-8.56" />
+              </svg>
+            ) : (
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6" />
+                <path d="M9 15h6" />
+                <path d="M9 18h4" />
+              </svg>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={downloadExcel}
+            disabled={Boolean(exporting) || visibleVehicles.length === 0}
+            title={exporting === 'excel' ? 'Preparing Excel…' : 'Download Excel'}
+            aria-label={exporting === 'excel' ? 'Preparing Excel' : 'Download Excel'}
+            className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-green-300 bg-white text-green-700 transition-all duration-200 hover:border-green-600 hover:bg-green-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {exporting === 'excel' ? (
+              <svg
+                viewBox="0 0 24 24"
+                className="anim-spin h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M21 12a9 9 0 1 1-6.2-8.56" />
+              </svg>
+            ) : (
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M3 9h18M3 15h18M9 3v18M15 3v18" />
+              </svg>
+            )}
           </button>
           <button
             type="button"
@@ -1004,6 +1225,26 @@ export default function MileageUpdateTab({ token }) {
           >
             {exporting === 'copy' ? 'Copying…' : 'Copy as Image'}
           </button>
+          <div className="relative w-full sm:ml-8 sm:w-64">
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search vehicle, driver, supervisor..."
+              aria-label="Search mileage vehicles"
+              className="w-full rounded-full border border-green-300 bg-white py-2 pr-9 pl-4 text-sm font-medium text-ink shadow-sm transition-all duration-200 placeholder:text-neutral-400 hover:border-green-600 focus:border-green-600 focus:ring-2 focus:ring-green-700/20 focus:outline-none"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+                className="absolute top-1/2 right-3 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full text-sm leading-none text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-green-700"
+              >
+                ×
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -1021,17 +1262,19 @@ export default function MileageUpdateTab({ token }) {
         vehicles.length > 0 &&
         visibleVehicles.length === 0 && (
           <p className="text-sm text-neutral-500">
-            {statusFilters.length === 1 && statusFilters[0] === 'zero'
-              ? 'No vehicles with 0 mileage.'
-              : statusFilters.length === 1 && statusFilters[0] !== 'all'
-                ? `No vehicles with status ${statusFilters[0]}.`
-                : supervisorFilterActive && vehicleFilterActive
-                  ? 'No vehicles match the selected supervisors and vehicle codes.'
-                  : supervisorFilterActive
-                    ? 'No vehicles match the selected supervisors.'
-                    : vehicleFilterActive
-                      ? 'No vehicles match the selected vehicle codes.'
-                      : 'No vehicles match the selected status filters.'}
+            {searchQuery
+              ? `No vehicles match “${search.trim()}”.`
+              : statusFilters.length === 1 && statusFilters[0] === 'zero'
+                ? 'No vehicles with 0 mileage.'
+                : statusFilters.length === 1 && statusFilters[0] !== 'all'
+                  ? `No vehicles with status ${statusFilters[0]}.`
+                  : supervisorFilterActive && vehicleFilterActive
+                    ? 'No vehicles match the selected supervisors and vehicle codes.'
+                    : supervisorFilterActive
+                      ? 'No vehicles match the selected supervisors.'
+                      : vehicleFilterActive
+                        ? 'No vehicles match the selected vehicle codes.'
+                        : 'No vehicles match the selected status filters.'}
           </p>
         )}
 
